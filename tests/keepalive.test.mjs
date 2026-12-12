@@ -76,13 +76,18 @@ test('탭 문자가 없다 (YAML 들여쓰기)', () => {
   assert.ok(!src.includes('\t'));
 });
 
-test('예약 실행은 정각이 아닌 하루 1회 + 수동 실행', () => {
+// CL-078: 하루 1회로는 Supabase '활동 부족' 경고가 와서 하루 여러 번(6시간마다)으로. 너무 잦지 않게 하루 6회까지
+test('예약 실행은 정각이 아닌 하루 여러 번(6회 이하) + 수동 실행', () => {
   const crons = [...src.matchAll(/cron:\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.equal(crons.length, 1);
   const [min, hour, dom, mon, dow] = crons[0].split(/\s+/);
   assert.match(min, /^\d+$/);
   assert.notEqual(Number(min), 0);
-  assert.match(hour, /^\d+$/);
+  assert.match(hour, /^\d+(,\d+)*$/);
+  const hours = hour.split(',').map(Number);
+  assert.ok(hours.length >= 1 && hours.length <= 6, hour);
+  assert.equal(new Set(hours).size, hours.length);
+  for (const h of hours) assert.ok(h >= 0 && h <= 23, hour);
   assert.deepEqual([dom, mon, dow], ['*', '*', '*']);
   assert.match(src, /^\s+workflow_dispatch:/m);
 });
@@ -170,7 +175,7 @@ test('curl 응답 본문을 로그에 남기지 않는다 (-o /dev/null 또는 s
   const curls = allRuns
     .flatMap((b) => joinContinued(b).split('\n'))
     .filter((l) => /\bcurl\b/.test(l));
-  assert.equal(curls.length, 3);
+  assert.equal(curls.length, 5); // ping: RPC + 가벼운 읽기 2개(CL-078), keep-active: GET + PUT
   for (const c of curls) {
     assert.ok(/--fail\b/.test(c), c);
     const quiet = /\s-o \/dev\/null\s/.test(c);
@@ -328,19 +333,34 @@ test('ping: 변수 없음 + KEEPALIVE_REQUIRED=1 → ::error, 실패', () => wit
   assert.deepEqual(r.calls, []);
 }));
 
-test('ping: 변수 있음 → keepalive RPC POST 1회, 키 값은 출력하지 않음', () => withFakeCurl((dir) => {
+test('ping: 변수 있음 → keepalive RPC POST 1회 뒤 가벼운 읽기 GET 2회(auth health·REST), 키 값은 출력하지 않음', () => withFakeCurl((dir) => {
   const r = runStep(pingBody, { URL: 'https://db.example.test/', KEY: 'pk-test-value', REQUIRED: '1' }, dir);
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /HTTP 200/);
+  assert.match(r.out, /keepalive RPC: HTTP 200/);
+  assert.match(r.out, /auth health: HTTP /);
+  assert.match(r.out, /rest read: HTTP /);
   assert.ok(!r.out.includes('pk-test-value'));
-  assert.equal(r.calls.length, 1);
+  assert.equal(r.calls.length, 3);
   assert.match(r.calls[0], /-X POST https:\/\/db\.example\.test\/rest\/v1\/rpc\/keepalive /);
   assert.match(r.calls[0], /-H apikey: pk-test-value /);
+  assert.match(r.calls[1], /-o \/dev\/null .*-H apikey: pk-test-value https:\/\/db\.example\.test\/auth\/v1\/health$/);
+  assert.match(r.calls[2], /-o \/dev\/null .*-H apikey: pk-test-value https:\/\/db\.example\.test\/rest\/v1\/heartbeat\?select=id&limit=1$/);
+  for (const c of r.calls.slice(1)) assert.ok(!/-X (POST|PUT|PATCH|DELETE)/.test(c), c);
 }));
 
-test('ping: RPC 실패 → 단계 실패', () => withFakeCurl((dir) => {
+test('ping: 가벼운 읽기가 실패해도 단계는 성공(성패는 RPC로만)', () => withFakeCurl((dir) => {
+  const r = runStep(pingBody, { URL: 'https://db.example.test', KEY: 'pk', CURL_FAIL: 'GET' }, dir);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /keepalive RPC: HTTP 200/);
+  assert.match(r.out, /auth health: 응답 실패\(무시\)/);
+  assert.match(r.out, /rest read: 응답 실패\(무시\)/);
+  assert.equal(r.calls.length, 3);
+}));
+
+test('ping: RPC 실패 → 단계 실패, 가벼운 읽기까지 가지 않음', () => withFakeCurl((dir) => {
   const r = runStep(pingBody, { URL: 'https://db.example.test', KEY: 'pk', CURL_FAIL: 'POST' }, dir);
   assert.notEqual(r.code, 0, r.out);
+  assert.equal(r.calls.length, 1);
 }));
 
 test('keep-active: GET 상태 → PUT enable, 토큰은 출력하지 않음', () => withFakeCurl((dir) => {

@@ -64,13 +64,14 @@ node --test $(find tests -name '*.test.mjs')
 
 ## keepalive (`.github/workflows/keepalive.yml`)
 
-무료 플랜의 두 가지 자동 정지를 막는다. 매일 1회(21:17 UTC) 예약 실행되고, Actions 탭에서 수동 실행(`workflow_dispatch`)도 된다. 커밋하지 않으며 외부 액션·checkout을 쓰지 않는다.
+무료 플랜의 두 가지 자동 정지를 막는다. 6시간마다(03·09·15·21시 17분 UTC) 예약 실행되고, Actions 탭에서 수동 실행(`workflow_dispatch`)도 된다. 커밋하지 않으며 외부 액션·checkout을 쓰지 않는다.
 
 | job | 막는 것 | 하는 일 | 권한 |
 |---|---|---|---|
-| `ping` | Supabase 무료 플랜: DB 활동 1주일 없으면 프로젝트 일시정지 | `POST /rest/v1/rpc/keepalive` (publishable 키). 변수가 없으면 "건너뜀"을 남기고 성공 종료. 단 `KEEPALIVE_REQUIRED=1`이면 실패 | 없음 (`{}`) |
+| `ping` | Supabase 무료 플랜: DB 활동 1주일 없으면 프로젝트 일시정지 | `POST /rest/v1/rpc/keepalive` (publishable 키) + 가벼운 읽기 2개(`GET /auth/v1/health`, `GET /rest/v1/heartbeat` — anon 권한이 없어 401이 정상). 성패는 RPC로만 판단하고 읽기 실패는 무시. 변수가 없으면 "건너뜀"을 남기고 성공 종료. 단 `KEEPALIVE_REQUIRED=1`이면 실패 | 없음 (`{}`) |
 | `keep-active` | 공개 저장소: 저장소 활동 60일 없으면 예약 워크플로 자동 비활성화 | GitHub REST API `PUT /repos/{owner}/{repo}/actions/workflows/keepalive.yml/enable` (`GITHUB_TOKEN`) | `actions: write`만 |
 
+- 하루 1회 호출만으로는 Supabase의 '활동 부족' 경고가 와서 주기와 요청 수를 늘렸다. Supabase는 기준치를 공개하지 않는다
 - `keepalive` RPC 함수는 DB 스키마 쪽에서 만든다. 함수가 없으면 `ping`이 실패(HTTP 404)로 표시된다
 - 실행 셸은 `bash -eo pipefail`이고 curl은 `--fail`이라 API 오류는 단계 실패(빨간색)로 끝난다. 예약 워크플로가 실패하면 GitHub 알림이 간다(계정 알림 설정에 따름)
 - Actions 변수(`vars`) 값은 로그에서 가려지지 않는다. `SUPABASE_URL`과 publishable 키는 공개값이라 허용한다

@@ -1,5 +1,6 @@
 # keepalive (결정 D6: API 방식, 커밋하지 않음)
-# ① ping: Supabase 무료 플랜은 DB 활동이 1주일 없으면 일시정지된다 → 매일 1회 keepalive RPC 호출
+# ① ping: Supabase 무료 플랜은 DB 활동이 1주일 없으면 일시정지된다 → 6시간마다 keepalive RPC 호출 + 가벼운 읽기 2개
+#    [CL-078] 하루 1회 RPC로는 '활동 부족' 경고 메일이 와서(12-12) 주기를 늘리고 요청을 더함(Supabase 기준은 비공개 — 추정)
 # ② keep-active: 공개 저장소는 저장소 활동이 60일 없으면 예약 워크플로가 자동 비활성화된다
 #    → GitHub REST API로 이 워크플로를 활성 상태로 다시 설정한다(커밋·push 없음)
 # - 외부 액션을 쓰지 않는다(공급망 위험 제거). checkout도 하지 않는다
@@ -11,7 +12,7 @@ name: keepalive
 
 on:
   schedule:
-    - cron: "17 21 * * *"   # 매일 21:17 UTC (한국 06:17). 정각은 지연이 잦아 피한다
+    - cron: "17 3,9,15,21 * * *"   # 6시간마다 :17 UTC (한국 00:17·06:17·12:17·18:17). 정각은 지연이 잦아 피한다
   workflow_dispatch:
 
 permissions: {}
@@ -49,6 +50,17 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{}')
           echo "keepalive RPC: HTTP $code"
+          # 활동을 더하는 가벼운 읽기 2개. 성패는 위 RPC로만 판단한다(아래가 실패해도 단계는 성공 — '|| echo')
+          # - auth health: Auth 서비스 상태(공개 엔드포인트)
+          # - REST 읽기: anon은 테이블 권한이 없어(schema.sql revoke) 401이 정상 — 요청은 DB 권한 검사까지 간다
+          health=$(curl --fail -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            -H "apikey: $KEY" \
+            "${URL%/}/auth/v1/health") || echo "auth health: 응답 실패(무시)"
+          echo "auth health: HTTP ${health:-없음}"
+          read_code=$(curl --fail -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            -H "apikey: $KEY" \
+            "${URL%/}/rest/v1/heartbeat?select=id&limit=1") || echo "rest read: 응답 실패(무시)"
+          echo "rest read: HTTP ${read_code:-없음} (401 = 권한 없음, 정상)"
 
   keep-active:
     runs-on: ubuntu-latest
