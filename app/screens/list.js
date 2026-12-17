@@ -9,6 +9,7 @@ import { h } from '../ui/dom.js';
 import { confirmDialog } from '../core/confirm.js';
 import { STAGES, ACTIONS } from '../core/errors.js';
 import { categoryPicker } from './category-picker.js';
+import { monthTitle } from './month-picker.js';
 import { addMonths, buildHash } from '../router.js';
 import { month } from '../core/format.js';
 import {
@@ -74,7 +75,7 @@ export async function loadList(db, monthStart) {
   return { data: { rows: txns.data.rows, capped: txns.data.capped, members: members.data ?? [], categories: categories.data ?? [] } };
 }
 
-function monthHead(monthStart, f, doc) {
+function monthHead(monthStart, f, doc, db = null) {
   const ym = (m) => m.slice(0, 7);
   const link = (n, label, text) => h('a', {
     class: 'icon-btn', text, attrs: { href: buildHash('list', { query: filterQuery(ym(addMonths(monthStart, n)), f) }), 'aria-label': label },
@@ -82,7 +83,8 @@ function monthHead(monthStart, f, doc) {
   return h('header', { class: 'screen-head' }, [
     h('nav', { class: 'month-nav', attrs: { 'aria-label': '달 선택' } }, [
       link(-1, '이전 달', '‹'),
-      h('h1', { class: 'title', text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 내역` }, [], doc),
+      monthTitle({ text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 내역`, monthStart, db,
+        hrefFor: (m) => buildHash('list', { query: filterQuery(ym(m), f) }) }, doc),
       link(1, '다음 달', '›'),
     ], doc),
     h('nav', { class: 'head-actions', attrs: { 'aria-label': '내역 동작' } }, [
@@ -118,7 +120,7 @@ export async function renderList({ db, monthStart, query, go, isCurrent, onError
   const ym = monthStart.slice(0, 7);
   const res = await loadList(db, monthStart);
   if (!isCurrent()) return null;
-  const head = monthHead(monthStart, f, doc);
+  const head = monthHead(monthStart, f, doc, db);
   if (res.error) {
     onError?.(res.error);
     return h('main', { class: 'screen' }, [head, errorView(res.error.message, res.error.detail?.sqlState ?? res.error.code, doc)], doc);

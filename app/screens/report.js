@@ -10,6 +10,7 @@
 // 의존: ui/dom.js, ui/svg.js, router.js, core/format.js, screens/report-model.js, screens/list.js(readMonthRows), screens/list-model.js(groupByDay), screens/shell.js
 // =====================================================================
 import { h, widthClass } from '../ui/dom.js';
+import { monthTitle } from './month-picker.js';
 import { s } from '../ui/svg.js';
 import { addMonths, buildHash } from '../router.js';
 import { month, won } from '../core/format.js';
@@ -101,11 +102,11 @@ export async function renderReport({ db, monthStart, view = 'expense', query: q 
   const shareCard = sharing ? await sharing : null;
   if (!isCurrent()) return null;
   // 달을 옮겨도 차트 기준·기간은 그대로
-  const query = (n) => ({ month: ym(addMonths(monthStart, n)), view: view === 'income' ? 'income' : null, by: sp.by === 'group' ? null : sp.by, span: sp.span === 'month' ? null : sp.span });
-  const nav = (n, label, text) => h('a', { class: 'icon-btn', text, attrs: { href: buildHash('report', { query: query(n) }), 'aria-label': label } }, [], doc);
+  const queryAt = (m) => ({ month: ym(m), view: view === 'income' ? 'income' : null, by: sp.by === 'group' ? null : sp.by, span: sp.span === 'month' ? null : sp.span });
+  const nav = (n, label, text) => h('a', { class: 'icon-btn', text, attrs: { href: buildHash('report', { query: queryAt(addMonths(monthStart, n)) }), 'aria-label': label } }, [], doc);
   const head = backHead(buildHash('more'), '더보기로', '', doc, [
     nav(-1, '이전 달', '‹'),
-    h('h1', { class: 'title', text: `${month(monthStart)} 리포트` }, [], doc),
+    monthTitle({ text: `${month(monthStart)} 리포트`, monthStart, db, hrefFor: (m) => buildHash('report', { query: queryAt(m) }) }, doc),
     nav(1, '다음 달', '›'),
   ]);
   if (res.error) return failView(head, res.error, onError, doc);

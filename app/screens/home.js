@@ -7,6 +7,7 @@
 // 의존: ui/dom.js, router.js, screens/home-model.js, screens/shell.js
 // =====================================================================
 import { h } from '../ui/dom.js';
+import { monthTitle } from './month-picker.js';
 import { addMonths, buildHash, currentMonth } from '../router.js';
 import { buildHomeModel } from './home-model.js';
 import { suggestionCount } from './refund.js';
@@ -55,7 +56,8 @@ export async function renderHome({ db, member, monthStart, isCurrent, onError },
   const head = h('header', { class: 'screen-head' }, [
     h('nav', { class: 'month-nav', attrs: { 'aria-label': '달 선택' } }, [
       h('a', { class: 'icon-btn', text: '‹', attrs: { href: buildHash('home', { query: { month: ym(addMonths(monthStart, -1)) } }), 'aria-label': '이전 달' } }, [], doc),
-      h('h1', { class: 'title', text: res.data ? buildHomeModel(monthStart, res.data).title : '' }, [], doc),
+      monthTitle({ text: res.data ? buildHomeModel(monthStart, res.data).title : `${Number(monthStart.slice(5, 7))}월`, monthStart, db,
+        hrefFor: (m) => buildHash('home', { query: { month: ym(m) } }) }, doc),
       h('a', { class: 'icon-btn', text: '›', attrs: { href: buildHash('home', { query: { month: ym(addMonths(monthStart, 1)) } }), 'aria-label': '다음 달' } }, [], doc),
     ], doc),
     h('span', { class: 'avatar', text: String(member.displayName ?? '').slice(0, 1), attrs: { 'aria-label': `로그인: ${member.displayName}` } }, [], doc),

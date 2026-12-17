@@ -10,6 +10,7 @@
 // 의존: ui/dom.js, router.js, core/confirm.js, core/errors.js, screens/settle-model.js, screens/shell.js
 // =====================================================================
 import { h } from '../ui/dom.js';
+import { monthTitle } from './month-picker.js';
 import { addMonths, buildHash } from '../router.js';
 import { month, won } from '../core/format.js';
 import { confirmDialog } from '../core/confirm.js';
@@ -119,7 +120,8 @@ export async function renderSettle({ db, monthStart, reload, isCurrent, onError 
   const head = h('header', { class: 'screen-head' }, [
     h('nav', { class: 'month-nav', attrs: { 'aria-label': '달 선택' } }, [
       nav(-1, '이전 달', '‹'),
-      h('h1', { class: 'title', text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 명의별 사용` }, [], doc),
+      monthTitle({ text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 명의별 사용`, monthStart, db,
+        hrefFor: (m) => buildHash('settle', { query: { month: ym(m) } }) }, doc),
       nav(1, '다음 달', '›'),
     ], doc),
   ], doc);

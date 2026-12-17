@@ -582,3 +582,25 @@ main.screen.swipe-right > :not(.bulk-bar) { transform: translateX(12px); }
 .pair-tag { display: inline-block; min-width: 34px; margin-right: 6px; font-weight: 700; color: var(--text); }
 .pair-choose { padding: 10px 0; border-top: 1px solid var(--line); }
 .pair-choose .sub { font-size: 14px; color: var(--sub); overflow-wrap: anywhere; }
+
+/* 달 바로 고르기 (CL-079): 달 제목 버튼 + 대화상자(연도 ‹ › + 12개월 3×4) */
+.title-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 8px;
+  background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.title-btn:hover, .title-btn:focus-visible { background: var(--blue-soft); }
+.title-caret { font-size: 13px; color: var(--sub); }
+.month-dialog { gap: 12px; }
+.month-year-row { display: flex; align-items: center; justify-content: space-between; }
+.month-year-row .icon-btn { border: 0; background: none; cursor: pointer; font: inherit; font-size: 22px; color: var(--sub); }
+.month-year-row .icon-btn:disabled { opacity: .3; cursor: default; }
+.month-year { font-size: 18px; }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.month-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 56px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; font-size: 15px; }
+.month-cell:hover, .month-cell:focus-visible { border-color: var(--blue); }
+.month-cell.future { color: var(--sub-on-white); }
+.month-cell.today { border-color: var(--blue); }
+.month-cell.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.month-dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.month-cell.has .month-dot, .month-legend .month-dot { background: var(--blue); }
+.month-cell.on.has .month-dot { background: #fff; }
+.month-legend { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0; }

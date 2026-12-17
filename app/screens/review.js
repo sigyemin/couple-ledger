@@ -14,6 +14,7 @@
 //       screens/merchant-rule.js, screens/counterparty.js(startCounterpartyDraft), screens/shell.js
 // =====================================================================
 import { h, widthClass } from '../ui/dom.js';
+import { monthTitle } from './month-picker.js';
 import { addMonths, buildHash } from '../router.js';
 import { month, day, won } from '../core/format.js';
 import { STAGES, ACTIONS } from '../core/errors.js';
@@ -91,7 +92,8 @@ export async function renderReview({ db, member, monthStart, reload, isCurrent, 
   const head = h('header', { class: 'screen-head' }, [
     h('nav', { class: 'month-nav', attrs: { 'aria-label': '달 선택' } }, [
       nav(-1, '이전 달', '‹'),
-      h('h1', { class: 'title', text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 검토` }, [], doc),
+      monthTitle({ text: `${month(monthStart).replace(/^[0-9]+년 /, '')} 검토`, monthStart, db,
+        hrefFor: (m) => buildHash('review', { query: { month: ym(m) } }) }, doc),
       nav(1, '다음 달', '›'),
     ], doc),
   ], doc);
